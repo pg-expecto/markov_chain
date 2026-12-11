@@ -12,10 +12,6 @@
 #   [7]   Калибровка риска (calibration_*) — health-report, refit, retention
 #################################################################
 
-
-
-
-
 #################################################################
 # [1] ГЕНЕРАЦИЯ НАГРУЗКИ И ИНЦИДЕНТОВ (тестовый стенд)
 #     Эмуляция рабочей нагрузки и искусственных инцидентов
@@ -172,7 +168,7 @@
 # не изменяет конфиг. Запуск безопасен и в последующие годы
 # (просто выводит текущий health-report в отдельный лог).
 # После 2026-12-02 — можно закомментировать.
-0 9 2 12 * psql -d expecto_db -U expecto_user -A -t -c "SELECT unnest(mchain_calibration_health_report(7));" >> /postgres/pg_expecto/sh/mchain_refit.log 2>&1
+#0 9 2 12 * psql -d expecto_db -U expecto_user -A -t -c "SELECT unnest(mchain_calibration_health_report(7));" >> /postgres/pg_expecto/sh/mchain_refit.log 2>&1
 
 # ─── REFIT + BACKFILL (one-shot 2026-12-03) — ЗАКОММЕНТИРОВАНО ──────────
 # Активировать вручную после:
