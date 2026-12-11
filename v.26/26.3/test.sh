@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 # test.sh
-# version 4.1
+# version 4.2
 # Скрипт управления нагрузочным тестированием.
 #
 # Изменения версии 4.1:
@@ -103,10 +103,11 @@ cleanup_history() {
 # Защита от повторного запуска: pgrep по командной строке.
 # ----------------------------------------------------------------------
 start_bg_load() {
-    if pgrep -f "pgbench .*${PGBENCH_DB_NAME}" >/dev/null 2>&1; then
-        echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Фоновая нагрузка pgbench уже запущена"
-        return 0
-    fi
+
+#    if pgrep -f "pgbench .*${PGBENCH_DB_NAME}" >/dev/null 2>&1; then
+#        echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Фоновая нагрузка pgbench уже запущена"
+#        return 0
+#    fi
 	
 	touch '/postgres/pg_expecto/sh/load_test/LOAD_TEST_STARTED'
 	
