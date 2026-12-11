@@ -25,7 +25,7 @@
 */1 * * * * /postgres/pg_expecto/sh/load_test/load_test.sh
 
 # Генератор инцидентов: имитация аварийной нагрузки 
-*/10 * * * * /postgres/pg_expecto/sh/load_test/test.sh 4 >> /postgres/pg_expecto/sh/load_test/test.log 2>&1
+*/10 * * * * /postgres/pg_expecto/sh/load_test/test.sh 2 >> /postgres/pg_expecto/sh/load_test/test.log 2>&1
 
 
 #################################################################
