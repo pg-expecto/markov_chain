@@ -109,8 +109,6 @@ start_bg_load() {
 #        return 0
 #    fi
 	
-	touch '/postgres/pg_expecto/sh/load_test/LOAD_TEST_STARTED'
-	
     nohup pgbench -h "$PGBENCH_HOST" -U "$PGBENCH_DB_USER" \
         -c "$PGBENCH_CLIENTS" -j "$PGBENCH_JOBS" \
         -R "$PGBENCH_RATE" -L "$PGBENCH_LATENCY_LIMIT" \
@@ -146,8 +144,7 @@ if ! [[ "$TARGET_INCIDENTS" =~ ^[0-9]+$ ]] || [ "$TARGET_INCIDENTS" -eq 0 ]; the
     exit 1
 fi
 
-FLAG_FILE="/postgres/pg_expecto/sh/load_test/LOAD_TEST_IN_PROGRESS"
-
+PGBENCH_FLAG=`pgrep -f "pgbench .*${PGBENCH_DB_NAME}" | wc -l`
 
 START_HOUR=9
 END_HOUR=18
@@ -174,7 +171,7 @@ if [ "$CURRENT_HOUR" -lt "$START_HOUR" ] || [ "$CURRENT_HOUR" -gt "$END_HOUR" ];
 then
     echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"НЕ ПРОДУКТИВНЫЙ ПЕРИОД "
 
-    if [ -f "$FLAG_FILE" ];
+    if [ "$PGBENCH_FLAG" -ne 0 ];
     then
         echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Нагрузочный тест - запущен"
         test_mode=$(grep -c "low" "$PARAM_CONF")
@@ -236,7 +233,7 @@ if [ "$COUNT" -ge "$TARGET_INCIDENTS" ];
 then
     echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Целевое количество инцидентов - достигнуто"
 	
-    if [ -f "$FLAG_FILE" ];
+    if [ "$PGBENCH_FLAG" -ne 0 ];
     then
         echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Нагрузочный тест - запущен"
         test_mode=$(grep -c "low" "$PARAM_CONF")
@@ -310,7 +307,7 @@ fi
 if [ "$COUNT" -ge "$TARGET_INCIDENTS" ]; then
     echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Целевое количество инцидентов - достигнуто"
 
-    if [ -f "$FLAG_FILE" ]; then
+    if [ "$PGBENCH_FLAG" -ne 0 ]; then
         echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Нагрузочный тест - запущен"
         echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Остановка теста"
 
@@ -321,29 +318,28 @@ if [ "$COUNT" -ge "$TARGET_INCIDENTS" ]; then
             echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Ошибка: скрипт остановки '$STOP_SCRIPT' не найден или не исполняем" >&2
             exit 1
         fi
-        exit 0
     else
         echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Нагрузочный тест - НЕ запущен"
     fi
 
-    echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"СТАРТ МИНИМАЛЬНОЙ НАГРУЗКИ"
-    stop_bg_load
-
-    if [ -x "$START_SCRIPT" ];
-    then
-        echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"ПАРАМЕТРЫ НАГРУЗОЧНОГО ТЕСТИРОВАНИЯ: РЕЖИМ HIGH"
-        cp /postgres/pg_expecto/sh/load_test/param.conf.high "$PARAM_CONF"
-        "$START_SCRIPT"
-    else
-        echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Ошибка: скрипт запуска '$START_SCRIPT' не найден или не исполняем" >&2
-        exit 1
-    fi
-
+	echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"ПАРАМЕТРЫ НАГРУЗОЧНОГО ТЕСТИРОВАНИЯ: РЕЖИМ LOW"
+    cp /postgres/pg_expecto/sh/load_test/param.conf.low "$PARAM_CONF"		
+    start_bg_load
+    echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Выход"    
 else
     echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Целевое количество инцидентов - НЕ достигнуто"
 
-    if [ -f "$FLAG_FILE" ]; then
+    if [ "$PGBENCH_FLAG" -ne 0 ]; then
         echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Нагрузочный тест - запущен"
+		
+		test_mode=$(grep -c "high" "$PARAM_CONF")
+		if [[ "$test_mode" == "1" ]]
+        then
+            echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"РЕЖИМ HIHGLOAD"
+        else
+            echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"РЕЖИМ LOWLOAD"		
+		fi
+		
         echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"Выход"
         exit 0
     else
