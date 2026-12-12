@@ -1,6 +1,6 @@
 --------------------------------------------------------------------------------
 -- performance_metrics_for_markov_chain.sql
--- version 16.1
+-- version 26.3
 /*
 - **Получение текущих метрик**
   - get_current_os_waiting_correlation_for_markov_chain :  Возвращает текущие метрики: корреляцию, тренд операционной скорости, тренд ожиданий на окне 1 час
@@ -162,3 +162,84 @@ END;
 $$;
 
 COMMENT ON FUNCTION get_current_os_waiting_correlation_for_markov_chain IS 'получить текущее значение коэффициента корреляции для цепи маркова на окне 1 час ';
+
+
+--------------------------------------------------------------------------------
+-- Начать инцидент производительности приоритет с заданным приоритетов 
+CREATE OR REPLACE PROCEDURE start_incident(curr_priority integer)
+AS $$
+DECLARE
+    p_count integer;
+    open_count integer;
+    start_timepoint timestamp with time zone;
+BEGIN
+    start_timepoint := date_trunc('minute', CURRENT_TIMESTAMP);
+
+    SELECT count(id)
+    INTO p_count
+    FROM performance_incident
+    WHERE priority = curr_priority
+      AND finish_timepoint IS NULL;
+
+    SELECT count(id)
+    INTO open_count
+    FROM performance_incident
+    WHERE finish_timepoint IS NULL;
+
+    -- Новый инцидент для данного приоритета
+    IF p_count = 0 THEN
+        INSERT INTO performance_incident
+        (
+            priority,
+            start_timepoint
+        )
+        VALUES
+        (
+            curr_priority,
+            start_timepoint
+        );
+
+        -- Если до вставки не было ни одного открытого инцидента,
+        -- открываем новую запись в markov_chain_performance_incident
+        IF open_count = 0 THEN
+            INSERT INTO markov_chain_performance_incident
+            (
+                start_timepoint
+            )
+            VALUES
+            (
+                start_timepoint
+            );
+        END IF;
+    END IF;
+END
+$$ LANGUAGE plpgsql;
+COMMENT ON PROCEDURE start_incident IS 'Начать инцидент производительности приоритет с заданным приоритетов';
+-- Начать инцидент производительности приоритет с заданным приоритетов
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- Завершить инциденты производительности 
+CREATE OR REPLACE PROCEDURE stop_incidents()
+AS $$
+DECLARE
+    timepoint timestamp with time zone;
+BEGIN
+    timepoint := date_trunc('minute', CURRENT_TIMESTAMP);
+
+    -- Закрыть инциденты производительности
+    UPDATE performance_incident
+    SET finish_timepoint = timepoint
+    WHERE finish_timepoint IS NULL;
+
+    -- Закрыть открытые записи markov_chain_performance_incident
+    UPDATE markov_chain_performance_incident
+    SET finish_timepoint = timepoint
+    WHERE finish_timepoint IS NULL;
+END
+$$ LANGUAGE plpgsql;
+
+COMMENT ON PROCEDURE stop_incidents IS
+'Завершить инциденты производительности';
+-- Завершить инциденты производительности 
+--------------------------------------------------------------------------------
