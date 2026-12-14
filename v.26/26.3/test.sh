@@ -14,7 +14,7 @@
 # limitations under the License.
 #
 # test.sh
-# version 4.2
+# version 4.3
 # Скрипт управления нагрузочным тестированием.
 #
 # Изменения версии 4.1:
@@ -219,7 +219,7 @@ echo 'TIMESTAMP : '$(date "+%d-%m-%Y %H:%M:%S")':'"ПРОДУКТИВНЫЙ ПЕ
 # ----------------------------------------------------------------------
 COUNT=$(psql -d "$DB_NAME" -U "$DB_USER" -t -A -c \
     "SELECT COUNT(*)
-     FROM performance_incident
+     FROM markov_chain_performance_incident
      WHERE start_timepoint >= date_trunc('day', now())
        AND start_timepoint < date_trunc('day', now()) + interval '1 day';" 2>/dev/null)
 
